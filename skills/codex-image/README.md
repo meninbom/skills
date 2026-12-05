@@ -12,12 +12,16 @@ python3 skills/codex-image/scripts/codex_image.py "flat vector golden coin masco
 python3 skills/codex-image/scripts/codex_image.py "Edit image 1. Change only: add a small green banknote in the hand" \
   --ref assets/moedinha.png -o assets/moedinha-nota.png --aspect 9:16 --crop
 python3 skills/codex-image/scripts/codex_image.py --quota
+python3 skills/codex-image/scripts/codex_image.py --list-styles
+python3 skills/codex-image/scripts/codex_image.py --prompt-file skills/codex-image/examples/halftone-classical.txt \
+  -o assets/halftone-classical.png --aspect 16:9 --crop --style halftone-classical
 ```
 
 ## Novidades desta proposta / What's new
 
 - **Briefing adaptativo no agente:** pedido completo gera diretamente; pedido incompleto recebe 1–2 perguntas úteis; edições reutilizam decisões anteriores. O Python não abre diálogos.
 - **Presets:** `--preset hero|mascot|social|reel` define orientação e composição-base, sem engessar o estilo. Um `--aspect` explícito prevalece.
+- **Estilos nomeados / Named styles:** `--style halftone-classical` aplica um visual de `styles/`; `--list-styles` lista os disponíveis sem gerar imagens. Pode combinar com `--preset`, que define propósito/composição.
 - **Mascote para foto de perfil:** `--preset mascot --avatar-safe` faz briefing com foco no rosto central, enquadramento quadrado e prévia circular (`AVATAR_PREVIEW`). Mantém a figura reconhecível após o corte circular do Instagram; o agente ainda precisa conferir visualmente a prévia.
 - **Brand kit local:** `--brand-kit caminho/brand.md` incorpora identidade visual do projeto ao prompt, sem rede e sem guardar credenciais.
 - **Enquadramento:** `--framing crop` (com `--focal-x/--focal-y`), `--framing contain` ou `--framing blur` preservando o conteúdo. `--crop` continua funcionando como alias. *Contain* e *blur* não são outpainting com IA.
@@ -65,6 +69,7 @@ skills/codex-image/
   scripts/codex_image.py   Codex CLI → image_gen → PNG
   scripts/image_utils.py   presets, framing, quotas e QA
   presets.json             configurações visuais reutilizáveis
+  styles/                  estilos visuais nomeados (arquivos .txt)
   tests/                  testes offline
   examples/                amostras WebP e seus briefings
 ```
@@ -78,6 +83,13 @@ Execute os comandos acima a partir da raiz do repositório `skills`, ou adapte o
 | [`examples/moedinha.txt`](examples/moedinha.txt), `--aspect 9:16 --crop` | ![Moedinha](examples/moedinha-9x16.webp) |
 | [`examples/hero-mwllo.txt`](examples/hero-mwllo.txt), `--aspect 16:9 --crop` (3rd iteration) | ![Hero](examples/hero-mwllo-16x9.webp) |
 | Same hero with the H1 and CTA set in HTML (1440×900) | ![Mock](examples/hero-mwllo-mock.webp) |
+| [`examples/halftone-classical.txt`](examples/halftone-classical.txt), `--aspect 16:9 --crop --style halftone-classical` | ![Halftone](examples/halftone-classical-16x9.webp) |
+
+## Estilos nomeados / Named styles
+
+**PT-BR**: Passe `--style <nome>` para aplicar um visual pronto sem repetir toda a estética no briefing. O briefing ainda descreve o assunto, a paleta e a composição; o estilo fornece meio, textura, paleta padrão e exclusões. Os arquivos ficam em `styles/<nome>.txt`; comentários `#` no início são documentação e não vão para o modelo. `--style` define o visual, enquanto `--preset` define propósito/composição; podem ser combinados, como `--preset hero --style halftone-classical`. Veja a lista com `--list-styles`, sem precisar de Codex, login, Pillow ou arquivo de saída. `halftone-classical` aplica halftone de dois tons: tinta saturada sobre creme ou preto, assunto de um lado e espaço vazio para tipografia. O padrão é azul `#2040D0` sobre creme `#F0E6C8`; prefira `--aspect 16:9 --crop`. Também funciona com assuntos não clássicos se o briefing os nomear. Referência de estilo (apenas o visual, sem copiar a arte): [Alim Joldaspayev, 20 halftone backgrounds](https://x.com/alimdesigner_/status/2126999882657603887).
+
+**EN**: Pass `--style <name>` to apply a named look without repeating the whole aesthetic in the brief. The brief still names the subject, palette and composition; the style supplies the medium, texture, default palette and exclusions. Files live in `styles/<name>.txt`; leading `#` comments are documentation and are not sent to the model. `--style` selects the look, while `--preset` selects purpose/composition; combine them with `--preset hero --style halftone-classical`. List styles with `--list-styles`, without Codex, login, Pillow or an output path. `halftone-classical` applies two-tone halftone: saturated ink on cream or black, a subject on one side and empty space for typography. Defaults are blue `#2040D0` on cream `#F0E6C8`; prefer `--aspect 16:9 --crop`. Name a non-classical subject in the brief to apply the same treatment to it. Style reference (the look only, without copying the artwork): [Alim Joldaspayev, 20 halftone backgrounds](https://x.com/alimdesigner_/status/2126999882657603887).
 
 ## Créditos / Credits
 

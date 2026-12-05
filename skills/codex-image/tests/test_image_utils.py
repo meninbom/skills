@@ -1,7 +1,9 @@
 """Offline regression tests: never launch Codex or consume image quota."""
+import io
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -10,7 +12,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from image_utils import frame_image, load_preset, quota_exhausted, quota_window_expired, validate_png, write_circle_preview
-from codex_image import build_prompt
+from codex_image import build_prompt, load_style, main
 
 
 class PresetTests(unittest.TestCase):
@@ -31,6 +33,63 @@ class PresetTests(unittest.TestCase):
             p.write_text("{nope", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "Cannot load presets"):
                 load_preset("hero", p)
+
+
+class StyleTests(unittest.TestCase):
+    def test_style_body_excludes_header_comments(self):
+        body = load_style("halftone-classical")
+        self.assertIn("halftone", body)
+        self.assertIn("#2040D0", body)
+        self.assertIn("cream #F0E6C8", body)
+        self.assertFalse(any(line.startswith("#") for line in body.splitlines()))
+        self.assertNotIn("Suggested --aspect", body)
+        self.assertNotIn("Visual reference", body)
+        self.assertNotIn("Alim Joldaspayev", body)
+
+    def test_unknown_style_lists_available_styles(self):
+        with self.assertRaisesRegex(ValueError, "Unknown style.*Available:.*halftone-classical"):
+            load_style("does-not-exist")
+
+
+class CliTests(unittest.TestCase):
+    def test_list_styles_needs_no_output_codex_login_quota_or_pillow(self):
+        output = io.StringIO()
+        with patch.object(sys, "argv", ["codex_image.py", "--list-styles"]), \
+                redirect_stdout(output), \
+                patch("codex_image.shutil.which") as codex_lookup, \
+                patch("codex_image.subprocess.run") as subprocess_run, \
+                patch("codex_image.latest_rate_limits") as rate_limits, \
+                patch("codex_image._require_pillow") as require_pillow:
+            main()
+        self.assertIn("halftone-classical", output.getvalue())
+        self.assertIn("Two-tone classical halftone", output.getvalue())
+        codex_lookup.assert_not_called()
+        subprocess_run.assert_not_called()
+        rate_limits.assert_not_called()
+        require_pillow.assert_not_called()
+
+    def test_help_mentions_style_options(self):
+        output = io.StringIO()
+        with patch.object(sys, "argv", ["codex_image.py", "--help"]), \
+                redirect_stdout(output), self.assertRaises(SystemExit) as caught:
+            main()
+        self.assertEqual(caught.exception.code, 0)
+        self.assertIn("--style NAME", output.getvalue())
+        self.assertIn("--list-styles", output.getvalue())
+
+    def test_invalid_style_fails_before_codex_lookup(self):
+        errors = io.StringIO()
+        with patch.object(sys, "argv", ["codex_image.py", "--style", "does-not-exist"]), \
+                redirect_stderr(errors), \
+                patch("codex_image.shutil.which") as codex_lookup, \
+                patch("codex_image.subprocess.run") as subprocess_run, \
+                self.assertRaises(SystemExit) as caught:
+            main()
+        self.assertEqual(caught.exception.code, 2)
+        self.assertIn("Unknown style", errors.getvalue())
+        self.assertIn("Available: halftone-classical", errors.getvalue())
+        codex_lookup.assert_not_called()
+        subprocess_run.assert_not_called()
 
 
 class QuotaTests(unittest.TestCase):
@@ -127,7 +186,7 @@ class PromptTests(unittest.TestCase):
         values = dict(prompt="A product illustration", prompt_file=None, aspect="16:9",
                       framing="contain", crop=False, transparent=False, ref=[],
                       preset="hero", preset_config={"brief": "Reserve negative space"},
-                      avatar_safe=False,
+                      avatar_safe=False, style=None,
                       brand_kit_text="Primary ink #051a24")
         values.update(overrides)
         return SimpleNamespace(**values)
@@ -138,6 +197,29 @@ class PromptTests(unittest.TestCase):
         self.assertIn("Primary ink #051a24", prompt)
         self.assertIn("Target aspect ratio 16:9", prompt)
         self.assertIn("Keep the whole subject in frame", prompt)
+        self.assertNotIn("\nSTYLE (", prompt)
+
+    def test_style_and_preset_can_be_combined(self):
+        prompt = build_prompt(self.make_args(style="halftone-classical"))
+        self.assertIn("VISUAL PRESET hero", prompt)
+        self.assertIn("STYLE (halftone-classical", prompt)
+        self.assertIn("keep the brief's subject and any palette or composition it names", prompt)
+        self.assertIn(load_style("halftone-classical"), prompt)
+        self.assertGreater(prompt.index("\nSTYLE ("), prompt.index("\nBRIEF:\n"))
+
+    def test_style_does_not_need_preset(self):
+        prompt = build_prompt(self.make_args(style="halftone-classical",
+                                             preset=None, preset_config=None))
+        self.assertIn("STYLE (halftone-classical", prompt)
+        self.assertIn("#2040D0", prompt)
+        self.assertNotIn("VISUAL PRESET", prompt)
+
+    def test_args_without_style_remain_supported(self):
+        args = self.make_args()
+        del args.style
+        prompt = build_prompt(args)
+        self.assertIn("VISUAL PRESET hero", prompt)
+        self.assertNotIn("\nSTYLE (", prompt)
 
     def test_crop_adds_safe_margin_guidance(self):
         prompt = build_prompt(self.make_args(framing="crop", aspect="9:16"))

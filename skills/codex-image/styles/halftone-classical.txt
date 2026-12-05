@@ -1,0 +1,18 @@
+# halftone-classical
+# Two-tone classical halftone backgrounds (silkscreen / risograph / newspaper dot-screen).
+# Suggested --aspect: 16:9
+# Visual reference (style only, do not recreate a specific existing artwork): Alim Joldaspayev, "20 halftone backgrounds", 2026-11-29.
+
+Apply this look to the brief. Keep the brief's subject, composition notes, and any palette it names. If the brief is silent on a point below, use these defaults.
+
+Medium and texture: a premium editorial background that looks like a photographic subject reduced to a two-tone print, not a full-color photo and not a 3D render. The entire frame — including sky, walls, and empty areas — is covered by a fine, regular circular halftone (Ben-Day) dot pattern. Tone is made only by the density of those dots. A hint of paper grain or faint weathered-plaster mottling is welcome. No painterly brushstrokes, no glossy CGI, no neon glow, no heavy film grain that hides the dots, no Instagram/UI chrome.
+
+Palette: strictly TWO tones — one saturated ink and one paper tone (warm cream/ivory, or near-black for a high-contrast night version). If the brief names an ink color, use that. If it does not, default to electric royal blue #2040D0 on warm cream #F0E6C8. Ready inks if a color family is named without a hex: terracotta #C07040, teal #2A5560, crimson #802020, violet #4A1A80, magenta #902050, sepia bronze #3A2010, or ink black #0A0A0A. No third hue, no full-color photography, no rainbow gradients.
+
+Lighting: sculptural and directional, as if marble, bronze or sunlit stone were photographed and then reduced to the two inks. Crisp contrast on carved edges, drapery folds and architectural relief; soft atmospheric haze in skies is fine.
+
+Composition: a wide landscape background meant for typography overlaid later in code. Place the subject in one side of the frame (the right third, unless the brief says otherwise) and leave a large uncluttered field of dotted color on the opposite side — about 45–55 percent of the width — as empty negative space. The subject must be complete, with a clear margin from every edge; nothing cropped by the frame. No text, letters, numbers, captions, watermarks, logos, frames or borders in the image.
+
+Subject default: if the brief does not name a subject, use a Greco-Roman antiquity motif (marble bust with laurel, temple, colonnade, amphora, ruin, classical statue, or similar). If the brief names a subject, keep that subject and only apply this look — the same treatment can be used on non-classical subjects.
+
+Do NOT include: photoreal full color, 3D CGI, visible typography, drop shadows of UI, collage borders, mockups of devices, extra props unrelated to the brief.
