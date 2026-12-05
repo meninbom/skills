@@ -7,7 +7,10 @@ Codex saved under $CODEX_HOME/generated_images/<thread>/, and copies it to the p
 Usage:
   python3 codex_image.py "<prompt>" -o out.png [--aspect 9:16] [--ref a.png --ref b.png]
   python3 codex_image.py --prompt-file spec.json -o out.png --aspect 4:5 --crop
-  python3 codex_image.py "hero art" --preset hero --framing contain -o out.png\n  python3 codex_image.py --quota          # last known usage of the Codex plan, generates nothing
+  python3 codex_image.py "hero art" --preset hero --framing contain -o out.png
+  python3 codex_image.py "hero art" --preset hero --style halftone-classical -o out.png
+  python3 codex_image.py --list-styles    # list named visual looks, generates nothing
+  python3 codex_image.py --quota          # last known usage of the Codex plan, generates nothing
 
 Output (stdout), one item per line:
   SAVED <path>            the image that was saved
@@ -134,6 +137,64 @@ def report_quota(rl, force=False):
     return limit_hit
 
 
+# --------------------------------------------------------------------------- styles
+STYLES_DIR = Path(__file__).resolve().parent.parent / "styles"
+
+
+def iter_style_files():
+    if not STYLES_DIR.is_dir():
+        return []
+    return sorted(p for p in STYLES_DIR.glob("*.txt") if p.is_file())
+
+
+def list_style_names():
+    return [p.stem for p in iter_style_files()]
+
+
+def style_description(path: Path) -> str:
+    """First comment line after the title comment, if any."""
+    title = path.stem
+    for line in path.read_text(encoding="utf-8").splitlines():
+        s = line.strip()
+        if not s.startswith("#"):
+            if s:
+                break
+            continue
+        body = s.lstrip("#").strip()
+        if not body or body.lower() == title.lower():
+            continue
+        return body
+    return ""
+
+
+def load_style(name: str) -> str:
+    """Return the style body without header comments, or raise ValueError."""
+    path = STYLES_DIR / f"{name}.txt"
+    if not path.is_file():
+        available = ", ".join(list_style_names()) or "(none)"
+        raise ValueError(f"Unknown style {name!r}. Available: {available}")
+    lines = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not lines and (line.startswith("#") or not line.strip()):
+            continue
+        lines.append(line)
+    body = "\n".join(lines).strip()
+    if not body:
+        raise ValueError(f"Style {name!r} is empty")
+    return body
+
+
+def print_styles():
+    files = iter_style_files()
+    if not files:
+        print("No named styles found")
+        return
+    width = max(len(p.stem) for p in files)
+    for path in files:
+        desc = style_description(path)
+        print(f"{path.stem:<{width}}  {desc}".rstrip())
+
+
 # --------------------------------------------------------------------------- prompt
 def build_prompt(args):
     if args.prompt_file:
@@ -193,6 +254,11 @@ def build_prompt(args):
             "Use them exactly as the brief says; if the brief asks for an edit, keep everything "
             "it does not ask to change.")
     lines.append("\nBRIEF:\n" + text)
+    if getattr(args, "style", None):
+        style = load_style(args.style)
+        lines.append(
+            f"\nSTYLE ({args.style} — apply this look to the brief; keep the brief's subject "
+            "and any palette or composition it names):\n" + style)
     return "\n".join(lines)
 
 
@@ -240,7 +306,9 @@ def main():
     p.add_argument("--prompt-file")
     p.add_argument("-o", "--out")
     p.add_argument("--aspect", choices=sorted(ASPECTS))
-    p.add_argument("--preset", help="visual preset from presets.json: hero, mascot, social, reel")
+    p.add_argument("--preset", help="purpose/composition preset from presets.json: hero, mascot, social, reel")
+    p.add_argument("--style", metavar="NAME", help="named visual look from styles/ (see --list-styles); combines with --preset")
+    p.add_argument("--list-styles", action="store_true", help="list named visual styles and exit")
     p.add_argument("--avatar-safe", action="store_true", help="square circle-safe framing and circular preview for profile avatars")
     p.add_argument("--brand-kit", help="local UTF-8 brand guidelines to include in the briefing")
     p.add_argument("--framing", choices=("crop", "contain", "blur"), help="exact aspect: crop, solid pad, or blurred pad")
@@ -257,6 +325,15 @@ def main():
     p.add_argument("--quota", action="store_true", help="print the last known Codex usage and exit")
     p.add_argument("--verbose", action="store_true")
     args = p.parse_args()
+
+    if args.list_styles:
+        print_styles()
+        return
+    if args.style:
+        try:
+            load_style(args.style)  # fail before login or spending Codex quota
+        except ValueError as exc:
+            p.error(str(exc))
 
     codex = shutil.which("codex") or str(Path.home() / ".local/bin/codex")
     if not os.path.exists(codex):
@@ -289,7 +366,7 @@ def main():
         if len(args.brand_kit_text) > 30000:
             p.error("brand kit too large (maximum 30000 characters)")
     if not args.out:
-        p.error("-o/--out is required unless --quota is used")
+        p.error("-o/--out is required unless --quota or --list-styles is used")
     if args.crop and args.framing:
         p.error("use --crop or --framing, not both")
     if args.crop:

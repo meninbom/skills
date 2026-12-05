@@ -30,6 +30,9 @@ Build the final English prompt with: **purpose + subject + visual style + framin
    ```bash
    python3 "<skill-dir>/scripts/codex_image.py" "<brief>" -o assets/name.png --aspect 9:16 --crop
    python3 "<skill-dir>/scripts/codex_image.py" --prompt-file brief.txt -o assets/name.png --aspect 4:5 --ref ref1.png --ref ref2.png
+   python3 "<skill-dir>/scripts/codex_image.py" --prompt-file "<skill-dir>/examples/halftone-classical.txt" \
+     -o assets/halftone-classical.png --preset hero --style halftone-classical --aspect 16:9 --crop
+   python3 "<skill-dir>/scripts/codex_image.py" --list-styles
    ```
    For long or complex briefs, write a text or JSON file and use `--prompt-file`, because quotes break on the command line.
 4. **Look at the result yourself.** Open the saved file with a tool that can show images. Judge composition, readable text, artifacts, hands, cropped limbs, and how well it matches the brief. Be honest with the user about what is wrong.
@@ -50,6 +53,18 @@ The presets live in `presets.json`: `hero` (16:9), `mascot` (1:1), `social` (4:5
 Example: `python3 <skill-dir>/scripts/codex_image.py 'Product hero, laptop on the right, empty left half' --preset hero --brand-kit brand.md --framing contain -o public/hero.png`.
 
 Avatar example: `python3 <skill-dir>/scripts/codex_image.py 'Friendly mascot for a study account, cheerful expression, purple palette' --preset mascot --avatar-safe -o assets/mascot.png`.
+
+## Named styles
+
+When the user asks for a named look, pass `--style <name>` instead of restating the whole aesthetic in every brief. The brief still names the subject, any specific palette, and composition; the style supplies the medium, texture, default palette and exclusions. `--preset` selects purpose/composition from `presets.json`, while `--style` selects a visual look. They can be combined, for example `--preset hero --style halftone-classical`.
+
+List styles with `--list-styles`; this works without an output path, Codex CLI, login or Pillow and generates nothing. Style files live in `styles/` next to this skill (one `<name>.txt` per style). Leading `#` comment lines are documentation only and are not sent to the model.
+
+| Name | Use when |
+|---|---|
+| `halftone-classical` | Two-tone classical halftone backgrounds: statues, ruins, temples or similar subjects reduced to a fine circular dot-screen (silkscreen / risograph / newspaper print), one saturated ink + cream or near-black paper, subject on one side with a large empty field for typography. Default ink when the brief is silent: electric royal blue `#2040D0` on cream `#F0E6C8`. Prefer `--aspect 16:9 --crop`. The same treatment can be applied to a non-classical subject if the brief names one. |
+
+Keep the brief specific about the subject and which side it sits on. Example: [examples/halftone-classical.txt](examples/halftone-classical.txt).
 
 ## Reading the script output
 
